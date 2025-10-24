@@ -47,7 +47,6 @@ jobs:
     if: |
       (github.event_name == 'workflow_dispatch' ||
         github.event_name == 'workflow_call' ||
-        github.event_name == 'workflow_call' ||
         (github.event_name == 'schedule' && github.repository == 'valkey-io/valkey') ||
         (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-extra-tests') || github.event.pull_request.base.ref != 'unstable'))) &&
       !contains(github.event.inputs.skipjobs, 'ubuntu')
@@ -117,7 +116,6 @@ jobs:
     if: |
       (github.event_name == 'workflow_dispatch' ||
         github.event_name == 'workflow_call' ||
-        github.event_name == 'workflow_call' ||
         (github.event_name == 'schedule' && github.repository == 'valkey-io/valkey') ||
         (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-extra-tests') || github.event.pull_request.base.ref != 'unstable'))) &&
       (!contains(github.event.inputs.skipjobs, 'ubuntu') || !contains(github.event.inputs.skipjobs, 'arm'))
@@ -160,7 +158,6 @@ jobs:
     runs-on: ubuntu-latest
     if: |
       (github.event_name == 'workflow_dispatch' ||
-        github.event_name == 'workflow_call' ||
         github.event_name == 'workflow_call' ||
         (github.event_name == 'schedule' && github.repository == 'valkey-io/valkey') ||
         (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-extra-tests') || github.event.pull_request.base.ref != 'unstable'))) &&
@@ -209,7 +206,6 @@ jobs:
     if: |
       (github.event_name == 'workflow_dispatch' ||
         github.event_name == 'workflow_call' ||
-        github.event_name == 'workflow_call' ||
         (github.event_name == 'schedule' && github.repository == 'valkey-io/valkey') ||
         (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-extra-tests') || github.event.pull_request.base.ref != 'unstable'))) &&
       !contains(github.event.inputs.skipjobs, 'malloc')
@@ -250,7 +246,6 @@ jobs:
     if: |
       (github.event_name == 'workflow_dispatch' ||
         github.event_name == 'workflow_call' ||
-        github.event_name == 'workflow_call' ||
         (github.event_name == 'schedule' && github.repository == 'valkey-io/valkey') ||
         (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-extra-tests') || github.event.pull_request.base.ref != 'unstable'))) &&
       !contains(github.event.inputs.skipjobs, 'malloc')
@@ -290,7 +285,6 @@ jobs:
     runs-on: ubuntu-latest
     if: |
       (github.event_name == 'workflow_dispatch' ||
-        github.event_name == 'workflow_call' ||
         github.event_name == 'workflow_call' ||
         (github.event_name == 'schedule' && github.repository == 'valkey-io/valkey') ||
         (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-extra-tests') || github.event.pull_request.base.ref != 'unstable'))) &&
@@ -339,7 +333,6 @@ jobs:
     if: |
       (github.event_name == 'workflow_dispatch' ||
         github.event_name == 'workflow_call' ||
-        github.event_name == 'workflow_call' ||
         (github.event_name == 'schedule' && github.repository == 'valkey-io/valkey') ||
         (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-extra-tests') || github.event.pull_request.base.ref != 'unstable'))) &&
       !contains(github.event.inputs.skipjobs, 'tls')
@@ -386,7 +379,6 @@ jobs:
     runs-on: ubuntu-latest
     if: |
       (github.event_name == 'workflow_dispatch' ||
-        github.event_name == 'workflow_call' ||
         github.event_name == 'workflow_call' ||
         (github.event_name == 'schedule' && github.repository == 'valkey-io/valkey') ||
         (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-extra-tests') || github.event.pull_request.base.ref != 'unstable'))) &&
@@ -435,7 +427,6 @@ jobs:
     if: |
       (github.event_name == 'workflow_dispatch' ||
         github.event_name == 'workflow_call' ||
-        github.event_name == 'workflow_call' ||
         (github.event_name == 'schedule' && github.repository == 'valkey-io/valkey') ||
         (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-extra-tests') || github.event.pull_request.base.ref != 'unstable'))) &&
       !contains(github.event.inputs.skipjobs, 'iothreads')
@@ -470,7 +461,6 @@ jobs:
     runs-on: ubuntu-latest
     if: |
       (github.event_name == 'workflow_dispatch' ||
-        github.event_name == 'workflow_call' ||
         github.event_name == 'workflow_call' ||
         (github.event_name == 'schedule' && github.repository == 'valkey-io/valkey') ||
         (github.event_name == 'pull_request' && (contains(github.event.pull_request.labels.*.name, 'run-extra-tests') || github.event.pull_request.base.ref != 'unstable'))) &&
