@@ -124,6 +124,17 @@ start_server {overrides {save {900 1}} tags {"modules"}} {
         assert { [dict get $info flags] == "${ssl_flag}:::::" }
     }
 
+    test {test module clientinfo api - primary/replica/monitor flags} {
+        # Normal client should not have primary, replica, or monitor flags
+        set info [r test.clientinfo]
+        set flags [parse_client_flags [dict get $info flags]]
+        assert { "primary" ni $flags }
+        assert { "replica" ni $flags }
+        assert { "monitor" ni $flags }
+        assert { "module" ni $flags }
+        assert { "fake" ni $flags }
+    }
+
     test {tracking with rm_call sanity} {
         set rd_trk [valkey_client]
         $rd_trk HELLO 3
