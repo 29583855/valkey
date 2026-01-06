@@ -4,7 +4,7 @@
         "complexity": "O(1)",
         "group": "generic",
         "since": "1.0.0",
-        "arity": 3,
+        "arity": -3,
         "function": "moveCommand",
         "command_flags": [
             "WRITE",
@@ -46,6 +46,13 @@
             {
                 "name": "db",
                 "type": "integer"
+            },
+            {
+              "name": "replace",
+              "token": "REPLACE",
+              "type": "pure-token",
+              "since": "9.1.0",
+              "optional": true
             }
         ],
         "reply_schema": {
