@@ -6,6 +6,12 @@
         "since": "1.0.0",
         "arity": -3,
         "function": "moveCommand",
+        "history": [
+            [
+              "9.1.0",
+              "added REPLACE option."
+            ]
+        ],
         "command_flags": [
             "WRITE",
             "FAST"
