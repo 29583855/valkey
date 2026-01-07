@@ -1522,7 +1522,6 @@ void moveCommand(client *c) {
         }
     }
     set_key_flags |= SETKEY_NO_SIGNAL;
-    set_key_flags |= SETKEY_KEEPTTL;
 
     /* Obtain source and target DB pointers */
     src = c->db;
