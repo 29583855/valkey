@@ -24,6 +24,10 @@ To extend the Valkey classes for mocking further methods, simply add your method
 to 'wrappers.h' and re-run 'make test-gtest' to regenerate the Valkey glue code
 and run the tests.
 
+This framework depends on GoogleTest and GoogleMock. You need to install them manually
+before building the gtests (e.g., `libgtest-dev` / `libgmock-dev` on Debian/Ubuntu,
+`gtest-devel` / `gmock-devel` on CentOS/Fedora, or `brew install googletest` on macOS).
+
 ## Tricks in running unit tests
 
 Sometimes the developer might want to run only one gtest unit test, or only a
