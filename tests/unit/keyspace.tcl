@@ -557,6 +557,17 @@ foreach {type large} [array get largevalue] {
         r SET [string repeat "a" 50000] 1
         r KEYS [string repeat "*?" 50000]
     } {}
+
+    test {MOVE replace} {
+        r select 0
+        r set x "0"
+        r select 1
+        r set x "1"
+        r select 0
+        r move x 1 replace
+        r select 1
+        assert_equal "0" [r get x]
+    } {}
 }
 
 start_cluster 1 0 {tags {"keyspace external:skip cluster"}} {
