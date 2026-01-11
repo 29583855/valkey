@@ -41,6 +41,7 @@
 #include "cluster.h"
 #include "cluster_slot_stats.h"
 #include "module.h"
+#include "crc16_slottable.h"
 
 #include <ctype.h>
 
@@ -1627,4 +1628,128 @@ void clusterCommandFlushslot(client *c) {
     }
     delKeysInSlot(slot, lazy, false, true);
     addReply(c, shared.ok);
+}
+
+/* -----------------------------------------------------------------------------
+ * CLUSTERSCAN Command
+ * -------------------------------------------------------------------------- */
+
+/* Parse the cursor for CLUSTERSCAN Command.
+ * The format is <version>-<hashtag>-<cursor>.
+ *
+ * Version ensures that during cluster upgrades, nodes can handle cursors
+ * from different versions, keeping redirections working correctly. Currently,
+ * only version 0 is supported.
+ *
+ * Hashtag is used to route to the correct node.
+ *
+ * Cursor is the actual local scan cursor.
+ */
+static int parseClusterScanCursor(robj *o, int *slot, unsigned long long *cursor) {
+    char *p = objectGetVal(o);
+    char *end = p + sdslen(p);
+    char *token;
+
+    /* Handle version */
+    token = strchr(p, '-');
+    if (!token) return C_ERR;
+
+    /* Version 0 is only supported right now */
+    if (token - p != 1 || *p != '0') return C_ERR;
+    p = token + 1;
+
+    /* Handle hashtag */
+    token = strchr(p, '-');
+    if (!token) return C_ERR;
+    int hashtag_len = token - p;
+
+    int hash_slot = keyHashSlot(p, hashtag_len);
+    *slot = hash_slot;
+    p = token + 1;
+
+    /* Handle the local cursor */
+    if (!string2ull(p, end - p, cursor)) return C_ERR;
+
+    return C_OK;
+}
+
+void clusterscanCommand(client *c) {
+    if (!server.cluster_enabled) {
+        addReplyError(c, "This instance has cluster support disabled");
+        return;
+    }
+
+    int slot;
+    unsigned long long cursor;
+    int input_slot = -1;
+
+    /* Get the SLOT information if provided.*/
+    for (int i = 2; i < c->argc; i++) {
+        if (!strcasecmp(objectGetVal(c->argv[i]), "slot") && i + 1 < c->argc) {
+            if (input_slot != -1) {
+                addReplyError(c, "SLOT option can only be specified once");
+                return;
+            }
+            if ((input_slot = getSlotOrReply(c, c->argv[i + 1])) == -1) return;
+            i++;
+        }
+    }
+
+    /* Handle the cursor with 0 case. If slot information is provided we return the updated cursor
+    to scan input slot else updated cursor to scan the SLOT 0 */
+    if (strcmp(objectGetVal(c->argv[1]), "0") == 0) {
+        if (input_slot != -1) {
+            slot = input_slot;
+        } else {
+            slot = 0;
+        }
+
+        sds new_cursor = sdscatfmt(sdsempty(), "0-{%s}-0", clusterGetSlotHashtag(slot));
+
+        addReplyArrayLen(c, 2);
+        addReplyBulkSds(c, new_cursor);
+        addReplyArrayLen(c, 0);
+        return;
+    } else {
+        if (parseClusterScanCursor(c->argv[1], &slot, &cursor) == C_ERR) {
+            addReplyError(c, "Invalid cursor");
+            return;
+        }
+
+        if (input_slot != -1 && slot != input_slot) {
+            addReplyError(c, "Cursor slot mismatch with SLOT argument");
+            return;
+        }
+    }
+
+    /* Verify the slot ownership and redirect if needed */
+    if (server.cluster->slots[slot] == NULL) {
+        addReplyError(c, "-CLUSTERDOWN Hash slot not served");
+        return;
+    }
+
+    if (server.cluster->slots[slot] != getMyClusterNode()) {
+        clusterRedirectClient(c, server.cluster->slots[slot], slot, CLUSTER_REDIR_MOVED);
+        return;
+    }
+    /* Scan the slot using scanGenericCommand */
+    sds cursor_prefix = sdscatfmt(sdsempty(), "0-{%s}-", clusterGetSlotHashtag(slot));
+    sds finished_cursor_prefix = NULL;
+
+    /* If SLOT argument was provided, don't advance to next slot then return 0 cursor.
+     * Else, advance to next slot for full cluster scan */
+    if (input_slot != -1) {
+        finished_cursor_prefix = sdsnew("");
+    } else {
+        int next_slot = slot + 1;
+        if (next_slot >= CLUSTER_SLOTS) {
+            finished_cursor_prefix = sdsnew("");
+        } else {
+            finished_cursor_prefix = sdscatfmt(sdsempty(), "0-{%s}-0", clusterGetSlotHashtag(next_slot));
+        }
+    }
+
+    scanGenericCommand(c, NULL, cursor, slot, cursor_prefix, finished_cursor_prefix);
+    sdsfree(cursor_prefix);
+    sdsfree(finished_cursor_prefix);
 }
