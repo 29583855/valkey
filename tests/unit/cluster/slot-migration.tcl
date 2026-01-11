@@ -624,7 +624,7 @@ start_cluster 3 3 {tags {external:skip cluster} } {
 start_cluster 3 3 {tags {external:skip cluster} } {
     test "Cross-DB COPY command should not be allow during slot migration" {
         set primary_id_src 0
-        set primary_id_src_nodeid [R $primary_id_src CLUSTER MYID]    
+        set primary_id_src_nodeid [R $primary_id_src CLUSTER MYID]
         set primary_id_target 1
         set primary_id_target_nodeid [R $primary_id_target CLUSTER MYID]
 
@@ -632,13 +632,13 @@ start_cluster 3 3 {tags {external:skip cluster} } {
         R $primary_id_src set "{3560}key1" "value1_db1"
         R $primary_id_src set "{3560}key2" "value2_db1"
 
-    
+
         set slot [R $primary_id_src cluster keyslot "{3560}key1"]
 
         R $primary_id_target cluster setslot $slot importing $primary_id_src_nodeid
         R $primary_id_src cluster setslot $slot migrating $primary_id_target_nodeid
-        
-        # Cross slot should still fail                
+
+        # Cross slot should still fail
         set result [catch {assert_error [R $primary_id_src COPY "{3560}key1" "{3561}key1"]} err]
         assert_match "CROSSSLOT Keys in request don't hash to the same slot" $err
 
@@ -650,7 +650,7 @@ start_cluster 3 3 {tags {external:skip cluster} } {
         set result [catch {assert_error [R $primary_id_src COPY "{3560}key1" "{3560}key1" DB 7 REPLACE]} err]
         assert_match "TRYAGAIN Multiple keys request during rehashing of slot" $err
 
-        # Both keys exist, should work, but both keys must exist. 
+        # Both keys exist, should work, but both keys must exist.
         R $primary_id_src COPY "{3560}key1" "{3560}key2"
         # And it should work if DB param is provided, as long as it matches the selected DB
         R $primary_id_src COPY "{3560}key1" "{3560}key2" DB 0 REPLACE
@@ -658,3 +658,57 @@ start_cluster 3 3 {tags {external:skip cluster} } {
     }
 
 }
+
+start_cluster 2 0 {tags {external:skip cluster} overrides {cluster-node-timeout 1000}} {
+    test "MODULE LOAD is blocked during atomic slot migration" {
+        set testmodule [file normalize tests/modules/basics.so]
+        set node0_id [R 0 CLUSTER MYID]
+        set node1_id [R 1 CLUSTER MYID]
+
+        # Verify module can be loaded normally before migration
+        assert_equal {OK} [R 0 MODULE LOAD $testmodule]
+        assert_equal {OK} [R 0 MODULE UNLOAD test]
+
+        # Prevent migration from completing so we can test during migration
+        R 0 DEBUG SLOTMIGRATION PREVENT-PAUSE 1
+        R 1 DEBUG SLOTMIGRATION PREVENT-PAUSE 1
+
+        # Start atomic slot migration from node 0 to node 1
+        assert_match "OK" [R 0 CLUSTER MIGRATESLOTS SLOTSRANGE 100 100 NODE $node1_id]
+
+        # Wait for migration to be in progress
+        wait_for_condition 100 100 {
+            [llength [R 0 CLUSTER GETSLOTMIGRATIONS]] > 0
+        } else {
+            fail "Migration did not start"
+        }
+
+        # Attempt to load module during migration should fail on exporting node
+        catch {R 0 MODULE LOAD $testmodule} err
+        assert_match "*Error loading the extension*" $err
+
+        # Attempt to load module during migration should fail on importing node
+        catch {R 1 MODULE LOAD $testmodule} err
+        assert_match "*Error loading the extension*" $err
+
+        # Cancel migration
+        R 0 CLUSTER CANCELSLOTMIGRATIONS
+
+        # Wait for migration to be cancelled
+        wait_for_condition 100 100 {
+            [llength [R 1 CLUSTER GETSLOTMIGRATIONS]] == 0 ||
+            [dict get [lindex [R 1 CLUSTER GETSLOTMIGRATIONS] 0] state] eq "failed"
+        } else {
+            fail "Migration did not cancel"
+        }
+
+        # Re-enable pausing
+        R 0 DEBUG SLOTMIGRATION PREVENT-PAUSE 0
+        R 1 DEBUG SLOTMIGRATION PREVENT-PAUSE 0
+
+        # Verify module can be loaded after migration completes
+        assert_equal {OK} [R 0 MODULE LOAD $testmodule]
+        assert_equal {OK} [R 0 MODULE UNLOAD test]
+    }
+}
+
