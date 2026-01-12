@@ -416,6 +416,10 @@ SERVER_AR=$(QUIET_AR)$(AR)
 SERVER_LD=$(QUIET_LINK)$(CC) $(FINAL_LDFLAGS)
 ENGINE_INSTALL=$(QUIET_INSTALL)$(INSTALL)
 
+# Create a list of objects that will be compiled without lto for gtests
+ENGINE_SERVER_OBJ_NO_LTO = $(subst .o,-no-lto.o,$(ENGINE_SERVER_OBJ))
+SERVER_CC_NO_LTO = $(filter-out -flto=auto -ffat-lto-objects -flto,$(SERVER_CC))
+
 CCCOLOR="\033[34m"
 LINKCOLOR="\033[34;1m"
 SRCCOLOR="\033[33m"
@@ -452,6 +456,7 @@ ENGINE_BENCHMARK_OBJ=ae.o anet.o valkey-benchmark.o adlist.o dict.o zmalloc.o se
 ENGINE_CHECK_RDB_NAME=$(ENGINE_NAME)-check-rdb$(PROG_SUFFIX)
 ENGINE_CHECK_AOF_NAME=$(ENGINE_NAME)-check-aof$(PROG_SUFFIX)
 ENGINE_LIB_NAME=lib$(ENGINE_NAME).a
+ENGINE_LIB_NO_LTO_NAME=lib$(ENGINE_NAME)-no-lto.a
 ENGINE_TEST_FILES:=$(wildcard unit/*.c)
 ENGINE_TEST_OBJ:=$(sort $(patsubst unit/%.c,unit/%.o,$(ENGINE_TEST_FILES)))
 ENGINE_UNIT_TESTS:=$(ENGINE_NAME)-unit-tests$(PROG_SUFFIX)
@@ -470,6 +475,9 @@ ifeq ($(USE_FAST_FLOAT),yes)
 endif
 
 DEPENDENCY_TARGETS+= gtest
+
+# Export variables for sub-makefiles
+export ENGINE_LIB_NO_LTO_NAME
 
 all: $(SERVER_NAME) $(ENGINE_SENTINEL_NAME) $(ENGINE_CLI_NAME) $(ENGINE_BENCHMARK_NAME) $(ENGINE_CHECK_RDB_NAME) $(ENGINE_CHECK_AOF_NAME) $(TLS_MODULE) $(RDMA_MODULE) $(LUA_MODULE)
 	@echo ""
@@ -531,6 +539,10 @@ $(SERVER_NAME): $(ENGINE_SERVER_OBJ)
 $(ENGINE_LIB_NAME): $(ENGINE_SERVER_OBJ)
 	$(SERVER_AR) rcs $@ $^
 
+# Valkey static library without LTO, used for gtests
+$(ENGINE_LIB_NO_LTO_NAME): $(ENGINE_SERVER_OBJ_NO_LTO)
+	$(SERVER_AR) rcs $@ $^
+
 # valkey-unit-tests
 $(ENGINE_UNIT_TESTS): $(ENGINE_TEST_OBJ) $(ENGINE_LIB_NAME)
 	$(SERVER_LD) -o $@ $^ ../deps/libvalkey/lib/libvalkey.a ../deps/hdr_histogram/libhdrhistogram.a ../deps/fpconv/libfpconv.a $(FINAL_LIBS)
@@ -582,6 +594,13 @@ trace/%.o: trace/%.c .make-prerequisites
 unit/%.o: unit/%.c .make-prerequisites
 	$(SERVER_CC) -MMD -o $@ -c $<
 
+# No-LTO compilation rules for gtests
+%-no-lto.o: %.c .make-prerequisites
+	$(SERVER_CC_NO_LTO) -MMD -o $@ -c $<
+
+trace/%-no-lto.o: trace/%.c .make-prerequisites
+	$(SERVER_CC_NO_LTO) -Itrace -MMD -o $@ -c $<
+
 # The following files are checked in and don't normally need to be rebuilt. They
 # are built only if python is available and their prereqs are modified.
 ifneq (,$(PYTHON))
@@ -602,7 +621,7 @@ endif
 commands.c: $(COMMANDS_DEF_FILENAME).def
 
 clean:
-	rm -rf $(SERVER_NAME) $(ENGINE_SENTINEL_NAME) $(ENGINE_CLI_NAME) $(ENGINE_BENCHMARK_NAME) $(ENGINE_CHECK_RDB_NAME) $(ENGINE_CHECK_AOF_NAME) $(ENGINE_UNIT_TESTS) $(ENGINE_UNIT_GTESTS) $(ENGINE_LIB_NAME) unit/*.o unit/*.d trace/*.o trace/*.d *.o *.gcda *.gcno *.gcov valkey.info lcov-html Makefile.dep *.so
+	rm -rf $(SERVER_NAME) $(ENGINE_SENTINEL_NAME) $(ENGINE_CLI_NAME) $(ENGINE_BENCHMARK_NAME) $(ENGINE_CHECK_RDB_NAME) $(ENGINE_CHECK_AOF_NAME) $(ENGINE_UNIT_TESTS) $(ENGINE_UNIT_GTESTS) $(ENGINE_LIB_NAME) $(ENGINE_LIB_NO_LTO_NAME) unit/*.o unit/*.d trace/*.o trace/*.d *.o *-no-lto.o *-no-lto.d *.gcda *.gcno *.gcov valkey.info lcov-html Makefile.dep *.so
 	rm -f $(DEP)
 	-(cd modules/lua && $(MAKE) clean)
 
@@ -631,7 +650,7 @@ test-gtest:
 	@(cd gtest && $(MAKE) test-gtest)
 
 # valkey-unit-gtests
-$(ENGINE_UNIT_GTESTS): $(ENGINE_LIB_NAME)
+$(ENGINE_UNIT_GTESTS): $(ENGINE_LIB_NO_LTO_NAME)
 	@(cd gtest && $(MAKE) $(ENGINE_UNIT_GTESTS))
 
 test-modules: $(SERVER_NAME)

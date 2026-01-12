@@ -81,7 +81,7 @@ endif
 	@echo '$(TEST_CFLAGS)' | cmp -s - $@ || echo '$(TEST_CFLAGS)' > $@
 
 # Valkey server library dependencies
-VALKEY_SERVER_LIB := ../libvalkey.a
+VALKEY_SERVER_LIB := ../$(ENGINE_LIB_NO_LTO_NAME)
 HIREDIS_LIB := ../../deps/libvalkey/lib/libvalkey.a
 JEMALLOC_LIB := ../../deps/jemalloc/lib/libjemalloc.a
 HDR_HISTOGRAM_LIB := ../../deps/hdr_histogram/libhdrhistogram.a
@@ -128,7 +128,7 @@ endif
 
 # Ensure Valkey server library is built
 $(VALKEY_SERVER_LIB):
-	cd .. && $(MAKE) libvalkey.a
+	cd .. && $(MAKE) $(ENGINE_LIB_NO_LTO_NAME)
 
 # Ensure parent prerequisites are built
 .PHONY: make-prerequisites
