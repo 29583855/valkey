@@ -6,7 +6,8 @@ should be provided by the operating system.
 * **linenoise** is a readline replacement. It is developed by the same authors of Valkey but is managed as a separated project and updated as needed.
 * **lua** is Lua 5.1 with minor changes for security and additional libraries.
 * **hdr_histogram** Used for per-command latency tracking histograms.
-* **fast_float** is a replacement for strtod to convert strings to floats efficiently. 
+* **fast_float** is a replacement for strtod to convert strings to floats efficiently.
+* **gtest-parallel** is a script for running googletest tests in parallel.
 
 How to upgrade the above dependencies
 ===
@@ -121,3 +122,16 @@ To upgrade the library,
 2. cd fast_float
 3. Invoke "python3 ./script/amalgamate.py --output fast_float.h"
 4. Copy fast_float.h file to "deps/fast_float/".
+
+gtest-parallel
+---
+
+The gtest-parallel directory is pulled as a subtree from the upstream gtest-parallel github repo.
+
+To update it, run from the project root:
+
+```sh
+git pull -s subtree gtest-parallel master
+```
+
+Commit the changes if any changes arise.
